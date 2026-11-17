@@ -1,0 +1,38 @@
+# Every source the dashboard pulls from. Order is priority: when sources disagree about a
+# duplicate job, fields from the source listed first win.
+#
+# Set `enabled: false` to stop fetching a source. Viewers can also hide sources in the UI.
+#
+# Types:
+#   simplify_json   listings.json in the SimplifyJobs format (Simplify and its forks)
+#   markdown_table  a README table; `columns` maps our fields to its header names
+#   json_feed       {"jobs": [...]} as published by the home server (Instagram)
+
+sources:
+  - id: simplify
+    name: SimplifyJobs
+    type: simplify_json
+    home: https://github.com/SimplifyJobs/Summer2027-Internships
+    url: https://raw.githubusercontent.com/SimplifyJobs/Summer2027-Internships/dev/.github/scripts/listings.json
+
+  - id: vansh
+    name: vanshb03
+    type: simplify_json
+    home: https://github.com/vanshb03/Summer2027-Internships
+    url: https://raw.githubusercontent.com/vanshb03/Summer2027-Internships/dev/.github/scripts/listings.json
+    # Its apply links are go.vansh.nyc shortlinks; resolve them so URL dedupe works.
+    resolve_hosts: [go.vansh.nyc]
+
+  - id: sndsh
+    name: sndsh404
+    type: markdown_table
+    home: https://github.com/sndsh404/summer-2027-internships
+    url: https://raw.githubusercontent.com/sndsh404/summer-2027-internships/main/README.md
+    columns: {company: Company, title: Role, location: Location, url: Apply, date: Added}
+
+  - id: zero2sudo
+    name: zero2sudo (Instagram)
+    type: json_feed
+    home: https://www.instagram.com/zero2sudo/
+    # Published by homeserver/ to the `data` branch. Replace OWNER/REPO after creating the repo.
+    url: https://raw.githubusercontent.com/OWNER/REPO/data/instagram.json

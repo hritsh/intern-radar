@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Intern Radar</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📡</text></svg>">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <h1>Intern Radar</h1>
+      <p id="meta" class="muted">Loading…</p>
+    </div>
+    <button id="theme" class="ghost" title="Toggle theme" aria-label="Toggle theme">◐</button>
+  </header>
+
+  <section class="controls">
+    <input id="q" type="search" placeholder="Search company, role, location…" autocomplete="off">
+
+    <div class="row">
+      <div class="seg" id="type">
+        <button data-v="internship" class="on">Internships</button>
+        <button data-v="new_grad">New grad</button>
+        <button data-v="all">All</button>
+      </div>
+      <div class="seg" id="view">
+        <button data-v="open" class="on">Open</button>
+        <button data-v="new">New</button>
+        <button data-v="starred">★ Starred</button>
+        <button data-v="applied">Applied</button>
+        <button data-v="hidden">Hidden</button>
+      </div>
+    </div>
+
+    <div class="row">
+      <select id="category"><option value="">All categories</option></select>
+      <select id="term"><option value="">All terms</option></select>
+      <select id="age">
+        <option value="0">Any time</option>
+        <option value="1">Last 24h</option>
+        <option value="3">Last 3 days</option>
+        <option value="7">Last week</option>
+        <option value="30">Last 30 days</option>
+      </select>
+      <label class="check"><input id="sponsor" type="checkbox"> Hide no-sponsorship / citizens only</label>
+      <label class="check"><input id="remote" type="checkbox"> Remote only</label>
+    </div>
+
+    <div class="row" id="sources"></div>
+  </section>
+
+  <main>
+    <p id="count" class="muted"></p>
+    <ol id="list" class="list"></ol>
+    <div id="more"></div>
+  </main>
+
+  <template id="row">
+    <li class="job">
+      <div class="main">
+        <div class="line1">
+          <span class="company"></span>
+          <span class="badges"></span>
+        </div>
+        <a class="title" target="_blank" rel="noopener"></a>
+        <div class="line3 muted"></div>
+      </div>
+      <div class="actions">
+        <button class="star" title="Star">☆</button>
+        <button class="applied" title="Mark applied">✓</button>
+        <button class="hide" title="Hide">✕</button>
+      </div>
+    </li>
+  </template>
+
+  <script src="app.js" type="module"></script>
+</body>
+</html>
