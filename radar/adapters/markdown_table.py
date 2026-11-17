@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 import httpx
 
 from ..models import Listing
-from ..normalize import classify_type, norm_category
+from ..normalize import classify_type, norm_category, norm_degrees, restriction_from_text, stricter
 
 _LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)|href=\"([^\"]+)\"")
 _TAGS = re.compile(r"<[^>]+>")
@@ -86,6 +86,7 @@ def parse_markdown_table(md: str, source: str, columns: dict[str, str]) -> list[
             title = _text(title_cell)
             flags = "".join(row)
             sponsorship = "citizen" if "🇺🇸" in flags else ("no" if "🛂" in flags else "unknown")
+            sponsorship = stricter(sponsorship, restriction_from_text(title))
             terms = re.findall(r"\b(?:Summer|Fall|Winter|Spring)\s+20\d\d\b", title)
             out.append(
                 Listing(
@@ -100,6 +101,7 @@ def parse_markdown_table(md: str, source: str, columns: dict[str, str]) -> list[
                     sponsorship=sponsorship,
                     date_posted=_date(row[idx["date"]]) if "date" in idx else 0,
                     type="new_grad" if classify_type(title) == "new_grad" else "internship",
+                    degrees=norm_degrees([], title),
                 )
             )
     return out

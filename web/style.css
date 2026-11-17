@@ -92,7 +92,16 @@ main { padding-top: 12px; padding-bottom: 64px; }
   padding: 12px 14px;
 }
 .job.applied-on { opacity: 0.6; }
-.job .main { min-width: 0; }
+.job .main { min-width: 0; flex: 1; }
+.logo {
+  width: 40px; height: 40px; flex-shrink: 0; border-radius: 8px; overflow: hidden;
+  display: grid; place-items: center; background: var(--accent-soft); color: var(--accent);
+  font-weight: 700; font-size: 17px; border: 1px solid var(--border);
+}
+.logo img { width: 28px; height: 28px; object-fit: contain; }
+.logo.has-img { background: #fff; }
+.chip.on { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+.badge.deg { background: transparent; border: 1px solid var(--accent); }
 .line1 { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .company { font-weight: 600; }
 .title { display: block; color: var(--accent); text-decoration: none; margin: 2px 0; overflow-wrap: anywhere; }
@@ -115,7 +124,8 @@ main { padding-top: 12px; padding-bottom: 64px; }
 #more { height: 1px; }
 
 @media (max-width: 600px) {
-  .job { flex-direction: column; }
-  .actions { align-self: flex-end; }
+  .job { flex-wrap: wrap; }
+  .job .main { flex-basis: calc(100% - 56px); }
+  .actions { margin-left: auto; }
   .controls { position: static; }
 }

@@ -8,7 +8,7 @@ from collections import defaultdict
 from rapidfuzz import fuzz
 
 from .models import Listing
-from .normalize import ats_key, canon_url, norm_company, norm_location, norm_title, seasons_of
+from .normalize import ats_key, canon_url, norm_company, norm_location, norm_title, seasons_of, stricter
 
 FUZZY_THRESHOLD = 90
 
@@ -99,9 +99,6 @@ def cluster_id(members: list[Listing]) -> str:
     return min(hashlib.sha1(m.key.encode()).hexdigest()[:12] for m in members)
 
 
-_SPONSOR_RANK = {"citizen": 3, "no": 2, "yes": 1, "unknown": 0}
-
-
 def merge(members: list[Listing], priority: list[str], first_seen: dict[str, int], now: int) -> dict:
     """Collapse a cluster into one job, preferring fields from higher-priority sources."""
     rank = {s: i for i, s in enumerate(priority)}
@@ -120,7 +117,7 @@ def merge(members: list[Listing], priority: list[str], first_seen: dict[str, int
     dates = [m.date_posted for m in members if m.date_posted]
     seen = [first_seen.get(m.key, now) for m in members]
     types = {m.type for m in members}
-    sponsorship = max((m.sponsorship for m in members), key=lambda s: _SPONSOR_RANK.get(s, 0))
+    sponsorship = stricter(*(m.sponsorship for m in members))
     # A shortlink (e.g. go.vansh.nyc) is worse than a direct ATS link from another source.
     url = next((m.url for m in ordered if ats_key(m.url)), best.url)
 
@@ -131,9 +128,10 @@ def merge(members: list[Listing], priority: list[str], first_seen: dict[str, int
         "url": url,
         "locations": locations,
         "terms": terms,
-        "category": next((m.category for m in ordered if m.category), "Other"),
+        "category": next((m.category for m in ordered if m.category not in ("", "Other")), "Other"),
         "sponsorship": sponsorship,
-        "degrees": sorted({d for m in members for d in m.degrees}),
+        # Sources that list degrees can disagree; the narrowest list is the safest to show.
+        "degrees": min((m.degrees for m in members if m.degrees), key=len, default=[]),
         "type": "internship" if "internship" in types else ("new_grad" if "new_grad" in types else "unknown"),
         "date_posted": min(dates) if dates else 0,
         "first_seen": min(seen),

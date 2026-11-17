@@ -12,7 +12,7 @@ import httpx
 
 from radar.dedupe import find_match
 from radar.models import Listing
-from radar.normalize import norm_category
+from radar.normalize import norm_category, norm_degrees, restriction_from_text, stricter
 
 from .config import Config
 from .store import Store
@@ -36,8 +36,10 @@ def to_listing(job: dict, taken_at: int, source: str) -> Listing:
         locations=job["locations"],
         terms=job["terms"],
         category=norm_category("", job["title"]),
+        sponsorship=stricter(job.get("sponsorship", "unknown"), restriction_from_text(job["title"])),
         date_posted=taken_at,
         type=job["type"],
+        degrees=norm_degrees(job.get("degrees", []), job["title"]),
     )
 
 

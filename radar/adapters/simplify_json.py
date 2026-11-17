@@ -5,7 +5,7 @@ from __future__ import annotations
 import httpx
 
 from ..models import Listing
-from ..normalize import classify_type, norm_category, norm_sponsorship
+from ..normalize import classify_type, norm_category, norm_degrees, norm_sponsorship, restriction_from_text, stricter
 
 
 def parse_simplify_json(data: list[dict], source: str) -> list[Listing]:
@@ -25,11 +25,11 @@ def parse_simplify_json(data: list[dict], source: str) -> list[Listing]:
                 locations=x.get("locations") or [],
                 terms=[t for t in terms if t and t != "N/A"],
                 category=norm_category(x.get("category", ""), title),
-                sponsorship=norm_sponsorship(x.get("sponsorship", "")),
+                sponsorship=stricter(norm_sponsorship(x.get("sponsorship", "")), restriction_from_text(title)),
                 date_posted=int(x.get("date_posted") or 0),
                 # These repos are internship-only, so only the title can say otherwise.
                 type="new_grad" if classify_type(title) == "new_grad" else "internship",
-                degrees=x.get("degrees") or [],
+                degrees=norm_degrees(x.get("degrees") or [], title),
             )
         )
     return out

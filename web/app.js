@@ -27,9 +27,14 @@ const marks = {
   hidden: new Set(store.get("hidden", [])),
 };
 const filters = Object.assign(
-  { type: "internship", view: "open", category: "", term: "", age: "0", sponsor: false, remote: false },
+  {
+    type: "internship", view: "open", categories: [], term: "", degree: "", age: "0",
+    hideCitizen: false, hideNoSponsor: false, remote: false,
+  },
   store.get("filters", {}),
 );
+delete filters.category;
+delete filters.sponsor;
 const sourcesOff = new Set(store.get("sourcesOff", []));
 
 // "New" means first seen after the previous visit; the first visit ever treats the last day as new.
@@ -84,7 +89,8 @@ function rebuild() {
         terms: item.terms || [],
         category: item.category || "Other",
         sponsorship: item.sponsorship || "unknown",
-        degrees: [],
+        degrees: item.degrees || [],
+        domain: item.domain || "",
         type: item.type || "unknown",
         date_posted: item.date_posted || 0,
         first_seen: item.date_posted || now,
@@ -119,20 +125,15 @@ async function pollLive() {
 }
 
 function initControls() {
-  const cats = new Map();
   const terms = new Map();
-  for (const j of jobs) {
-    cats.set(j.category, (cats.get(j.category) || 0) + 1);
-    for (const t of j.terms) terms.set(t, (terms.get(t) || 0) + 1);
-  }
-  fillSelect($("category"), [...cats].sort((a, b) => b[1] - a[1]));
+  for (const j of jobs) for (const t of j.terms) terms.set(t, (terms.get(t) || 0) + 1);
   fillSelect($("term"), [...terms].sort((a, b) => b[1] - a[1]));
 
-  for (const id of ["category", "term", "age"]) {
+  for (const id of ["term", "degree", "age"]) {
     $(id).value = filters[id];
     $(id).onchange = () => setFilter(id, $(id).value);
   }
-  for (const id of ["sponsor", "remote"]) {
+  for (const id of ["hideCitizen", "hideNoSponsor", "remote"]) {
     $(id).checked = filters[id];
     $(id).onchange = () => setFilter(id, $(id).checked);
   }
@@ -180,6 +181,36 @@ function setFilter(key, value) {
   render();
 }
 
+function renderCategories() {
+  const counts = new Map();
+  for (const j of jobs) counts.set(j.category, (counts.get(j.category) || 0) + 1);
+  const box = $("categories");
+  box.replaceChildren();
+  const picked = new Set(filters.categories);
+  const all = document.createElement("button");
+  all.className = "chip" + (picked.size ? "" : " on");
+  all.textContent = "All roles";
+  all.onclick = () => setFilter("categories", []);
+  box.append(all);
+  for (const [cat, n] of [...counts].sort((a, b) => b[1] - a[1])) {
+    const chip = document.createElement("button");
+    chip.className = "chip" + (picked.has(cat) ? " on" : "");
+    const c = document.createElement("span");
+    c.className = "n";
+    c.textContent = n;
+    chip.append(cat + " ", c);
+    chip.onclick = () => {
+      picked.has(cat) ? picked.delete(cat) : picked.add(cat);
+      setFilter("categories", [...picked]);
+    };
+    box.append(chip);
+  }
+}
+
+function openToUndergrads(j) {
+  return !j.degrees.length || j.degrees.includes("Bachelor's");
+}
+
 function renderSources() {
   const counts = new Map();
   for (const j of jobs) for (const s of j.srcIds) counts.set(s, (counts.get(s) || 0) + 1);
@@ -214,10 +245,13 @@ function matches(j, q) {
     if (v === "new" && j.first_seen <= lastVisit) return false;
   }
   if (filters.type !== "all" && j.type !== filters.type && !(filters.type === "internship" && j.type === "unknown")) return false;
-  if (filters.category && j.category !== filters.category) return false;
+  if (filters.categories.length && !filters.categories.includes(j.category)) return false;
+  if (filters.degree === "undergrad" && !openToUndergrads(j)) return false;
+  if (filters.degree && filters.degree !== "undergrad" && !j.degrees.includes(filters.degree)) return false;
   if (filters.term && !j.terms.includes(filters.term)) return false;
   if (filters.age !== "0" && j.posted < now - Number(filters.age) * DAY) return false;
-  if (filters.sponsor && (j.sponsorship === "no" || j.sponsorship === "citizen")) return false;
+  if (filters.hideCitizen && j.sponsorship === "citizen") return false;
+  if (filters.hideNoSponsor && j.sponsorship === "no") return false;
   if (filters.remote && !/remote/i.test(j.locations.join(" "))) return false;
   if (q && !q.every((w) => j.hay.includes(w))) return false;
   return true;
@@ -226,6 +260,7 @@ function matches(j, q) {
 function render() {
   const q = $("q").value.toLowerCase().split(/\s+/).filter(Boolean);
   filtered = jobs.filter((j) => matches(j, q));
+  renderCategories();
   renderSources();
   const newCount = jobs.filter((j) => j.first_seen > lastVisit && !marks.hidden.has(j.id)).length;
   const built = new Date(data.generated_at * 1000);
@@ -248,6 +283,7 @@ function renderMore() {
   for (const j of filtered.slice(shown, shown + PAGE)) {
     const li = tpl.firstElementChild.cloneNode(true);
     li.querySelector(".company").textContent = j.company;
+    fillLogo(li.querySelector(".logo"), j);
     const a = li.querySelector(".title");
     a.textContent = j.title;
     a.href = j.url;
@@ -259,6 +295,12 @@ function renderMore() {
     const badges = li.querySelector(".badges");
     if (j.first_seen > lastVisit) badges.append(badge("new", "new"));
     if (j.type === "new_grad") badges.append(badge("new grad"));
+    badges.append(badge(j.category));
+    if (j.degrees.length && !openToUndergrads(j)) {
+      badges.append(badge(j.degrees.join(" / ") + " only", "warn"));
+    } else if (j.degrees.length) {
+      badges.append(badge(j.degrees.map((d) => DEGREE_SHORT[d] || d).join(" · "), "deg"));
+    }
     if (j.sponsorship === "no") badges.append(badge("no sponsorship", "warn"));
     if (j.sponsorship === "citizen") badges.append(badge("US citizens", "warn"));
     for (const s of j.sources) {
@@ -294,6 +336,25 @@ function wireMark(li, job, cls, set) {
       if (set === "applied") li.classList.toggle("applied-on", isOn);
     }
   };
+}
+
+const DEGREE_SHORT = { "Bachelor's": "BS", "Master's": "MS", PhD: "PhD" };
+
+// Google's favicon service is free and keyless; jobs without a known domain get a letter tile.
+function fillLogo(box, job) {
+  box.textContent = (job.company.match(/[A-Za-z0-9]/) || ["?"])[0].toUpperCase();
+  if (!job.domain) return;
+  const img = new Image(28, 28);
+  img.alt = "";
+  img.loading = "lazy";
+  img.referrerPolicy = "no-referrer";
+  img.onload = () => {
+    // Unknown domains come back as a 16px generic globe; keep the letter tile for those.
+    if (img.naturalWidth < 32) return;
+    box.replaceChildren(img);
+    box.classList.add("has-img");
+  };
+  img.src = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(job.domain)}&sz=64`;
 }
 
 function badge(text, kind = "") {

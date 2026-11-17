@@ -128,19 +128,39 @@ def classify_type(*texts: str) -> str:
     return "unknown"
 
 
+# Role categories from the title, first match wins, so the specific ones come first:
+# "ML Infrastructure Intern" is AI/ML, "Security Software Engineer" is Security.
 _CATEGORY_RULES = [
-    ("Quant", re.compile(r"\b(quant|quantitative|trading|trader)\b", re.I)),
-    ("Product", re.compile(r"\b(product\s+(manager|management)|apm|\bpm\b)", re.I)),
-    ("Hardware", re.compile(r"\b(hardware|fpga|asic|embedded|firmware|electrical|silicon|vlsi|rf)\b", re.I)),
-    ("AI/ML/Data", re.compile(r"\b(machine\s+learning|ml|ai|data|research\s+scientist|analytics)\b", re.I)),
-    ("Software", re.compile(r"\b(software|swe|developer|engineer|backend|frontend|full[\s-]?stack|infrastructure)\b", re.I)),
+    ("Quant", r"quant(itative)?|trading|trader|market\s+making"),
+    ("AI/ML", r"machine\s+learning|\bml\b|\bai\b|artificial\s+intelligence|deep\s+learning|computer\s+vision|"
+              r"\bnlp\b|\bllms?\b|gen\s*ai|perception|reinforcement\s+learning|applied\s+scien"),
+    ("Research", r"research(er)?\b"),
+    ("Data", r"data|analytics|business\s+intelligence|\bbi\b"),
+    ("Security", r"security|cyber|infosec|offensive|red\s+team|penetration|vulnerab|detection\s+engineer|insider\s+risk"),
+    ("Embedded", r"embedded|firmware|robotics\s+software|autonomy\s+software"),
+    ("Hardware", r"hardware|asic|fpga|silicon|vlsi|\brf\b|electrical|analog|circuit|physical\s+design|"
+                 r"\bchip\b|semiconductor|soc\b|verification\s+engineer|design\s+verification"),
+    ("Systems/Infra", r"systems?\b|infrastructure|\binfra\b|platform|devops|\bsre\b|site\s+reliability|cloud|"
+                      r"distributed|kernel|operating\s+systems?|network(ing)?|performance|compiler|storage|"
+                      r"database|low[\s-]latency|\bhpc\b|gpu"),
+    ("Mobile", r"\bios\b|android|mobile"),
+    ("Product", r"product\s+(manager|management|owner)|\bapm\b|\bpm\b|program\s+manag"),
+    ("Design", r"designer|\bux\b|\bui\b|user\s+experience"),
+    ("SWE", r"software|\bswe\b|developer|back[\s-]?end|front[\s-]?end|full[\s-]?stack|\bweb\b|programmer|"
+            r"forward\s+deployed|application\s+(engineer|develop)|\bsdet\b|quality\s+(assurance|engineer)|\bqa\b|"
+            r"test\s+automation|computer\s+science"),
+    ("IT", r"\bit\b|information\s+(technology|management|systems)|help\s*desk|technical\s+support|informatics|"
+           r"\berp\b|technology\s+(intern|analyst|consult)|tech\s+consult|digital\s+transformation"),
+    ("Other Engineering", r"mechanical|civil|chemical|manufacturing|aerospace|industrial|structural|materials"),
 ]
+_CATEGORY_RULES = [(name, re.compile(pat, re.I)) for name, pat in _CATEGORY_RULES]
 
+# A source's own category, used when the title alone says nothing ("Engineering Intern").
 _CATEGORY_ALIASES = {
-    "software engineering": "Software",
-    "software": "Software",
-    "data science, ai & machine learning": "AI/ML/Data",
-    "ai/ml/data": "AI/ML/Data",
+    "software engineering": "SWE",
+    "software": "SWE",
+    "data science, ai & machine learning": "AI/ML",
+    "ai/ml/data": "AI/ML",
     "product management": "Product",
     "product": "Product",
     "quantitative finance": "Quant",
@@ -151,14 +171,41 @@ _CATEGORY_ALIASES = {
 
 
 def norm_category(category: str, title: str) -> str:
-    if category:
-        alias = _CATEGORY_ALIASES.get(category.strip().lower())
-        if alias:
-            return alias
     for name, pat in _CATEGORY_RULES:
         if pat.search(title):
             return name
-    return category.strip() or "Other"
+    return _CATEGORY_ALIASES.get(category.strip().lower(), "Other")
+
+
+_DEGREE_RULES = [
+    ("PhD", re.compile(r"\bph\.?\s?d\b|doctoral|doctorate", re.I)),
+    ("Master's", re.compile(r"master'?s|\bm\.?s\.?c?\b(?!\s*office)|\bmba\b|\bmeng\b|graduate\s+student", re.I)),
+    ("Bachelor's", re.compile(r"bachelor'?s|\bb\.?s\.?\b|\bba\b|undergrad(uate)?", re.I)),
+]
+_DEGREE_ALIASES = {"mba": "Master's", "associate's": "Bachelor's"}
+
+
+def norm_degrees(degrees: list[str], title: str) -> list[str]:
+    """Bachelor's / Master's / PhD the posting is open to; empty means it doesn't say."""
+    order = ["Bachelor's", "Master's", "PhD"]
+    # Anything else a source tags (e.g. "Bootcamp") isn't a degree level we filter on.
+    out = {_DEGREE_ALIASES.get(d.lower(), d) for d in degrees if d} & set(order)
+    # The title is more specific than the source's tags: "Quant Researcher - PhD" is PhD only.
+    from_title = {name for name, pat in _DEGREE_RULES if pat.search(title)}
+    return sorted(from_title or out, key=order.index)
+
+
+_CITIZEN = re.compile(r"u\.?s\.?\s+citizen|citizenship\s+required|security\s+clearance|\bclearance\b|"
+                      r"\bts/sci\b|\btop\s+secret\b|\bsecret\s+clearance\b|\bitar\b", re.I)
+_NO_SPONSOR = re.compile(r"no\s+(visa\s+)?sponsorship|does\s+not\s+(offer\s+)?sponsor", re.I)
+
+
+def restriction_from_text(text: str) -> str:
+    if _CITIZEN.search(text):
+        return "citizen"
+    if _NO_SPONSOR.search(text):
+        return "no"
+    return "unknown"
 
 
 def norm_sponsorship(value: str) -> str:
@@ -170,6 +217,14 @@ def norm_sponsorship(value: str) -> str:
     if "offers" in v or v == "yes":
         return "yes"
     return "unknown"
+
+
+_SPONSOR_RANK = {"citizen": 3, "no": 2, "yes": 1, "unknown": 0}
+
+
+def stricter(*values: str) -> str:
+    """The most restrictive sponsorship status: citizens-only beats no-sponsorship beats unknown."""
+    return max(values, key=lambda v: _SPONSOR_RANK.get(v, 0))
 
 
 def norm_location(loc: str) -> str:

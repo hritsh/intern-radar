@@ -30,6 +30,8 @@ CREATE TABLE IF NOT EXISTS jobs (
     locations   TEXT NOT NULL DEFAULT '[]',
     terms       TEXT NOT NULL DEFAULT '[]',
     deadline    TEXT NOT NULL DEFAULT '',
+    degrees     TEXT NOT NULL DEFAULT '[]',
+    sponsorship TEXT NOT NULL DEFAULT 'unknown',
     confidence  REAL NOT NULL DEFAULT 0,
     status      TEXT NOT NULL,                -- published | pending | rejected
     match_id    TEXT NOT NULL DEFAULT '',
@@ -37,7 +39,7 @@ CREATE TABLE IF NOT EXISTS jobs (
 );
 """
 
-_JSON_COLS = {"media", "links", "locations", "terms"}
+_JSON_COLS = {"media", "links", "locations", "terms", "degrees"}
 
 
 def _row(r: sqlite3.Row) -> dict:

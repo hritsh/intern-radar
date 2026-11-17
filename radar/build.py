@@ -18,6 +18,7 @@ import yaml
 
 from .adapters import ADAPTERS
 from .dedupe import dedupe
+from .logos import assign_domains
 from .models import Listing
 
 log = logging.getLogger("radar.build")
@@ -56,6 +57,7 @@ def build(config: dict, state_dir: Path, now: int) -> dict:
     sources = [s for s in config["sources"] if s.get("enabled", True)]
     first_seen: dict[str, int] = load_json(state_dir / "first_seen.json", {})
     redirects: dict[str, str] = load_json(state_dir / "redirects.json", {})
+    domains: dict[str, str] = load_json(state_dir / "domains.json", {})
 
     listings: list[Listing] = []
     meta = []
@@ -87,10 +89,13 @@ def build(config: dict, state_dir: Path, now: int) -> dict:
         l.key: first_seen.get(l.key, (l.date_posted or now) if bootstrap else now) for l in listings
     }
     jobs = dedupe(listings, priority, first_seen, now)
+    with httpx.Client(headers={"User-Agent": USER_AGENT}) as client:
+        assign_domains(jobs, domains, client)
 
     state_dir.mkdir(parents=True, exist_ok=True)
     (state_dir / "first_seen.json").write_text(json.dumps(first_seen))
     (state_dir / "redirects.json").write_text(json.dumps(redirects))
+    (state_dir / "domains.json").write_text(json.dumps(domains))
 
     # The dashboard also polls json_feed sources live and skips items already in this build.
     feed_ids = {

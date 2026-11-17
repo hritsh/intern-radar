@@ -102,7 +102,7 @@ def test_parse_simplify_json():
     ]
     out = parse_simplify_json(data, "simplify")
     assert [l.source_id for l in out] == ["a", "c"]
-    assert out[0].category == "Software" and out[0].sponsorship == "no"
+    assert out[0].category == "SWE" and out[0].sponsorship == "no"
     assert out[1].terms == ["Summer"]
 
 
@@ -133,3 +133,29 @@ def test_parse_markdown_table():
     assert out[0].terms == ["Summer 2027"] and out[0].date_posted > 0
     assert out[1].sponsorship == "no"
     assert out[1].locations == ["Sunnyvale, CA", "Austin, TX"]
+
+
+def test_norm_category():
+    from radar.normalize import norm_category
+    assert norm_category("", "Software Engineer Intern - Infrastructure") == "Systems/Infra"
+    assert norm_category("", "ML Infrastructure Intern") == "AI/ML"
+    assert norm_category("", "Security Software Engineer Intern") == "Security"
+    assert norm_category("", "Software Engineer Intern") == "SWE"
+    assert norm_category("Hardware", "Engineering Intern") == "Hardware"
+
+
+def test_norm_degrees_and_restrictions():
+    from radar.normalize import norm_degrees, restriction_from_text
+    assert norm_degrees(["Bachelor's", "Master's", "Bootcamp"], "SWE Intern") == ["Bachelor's", "Master's"]
+    assert norm_degrees(["Bachelor's", "Master's", "PhD"], "Quant Researcher Intern - PhD") == ["PhD"]
+    assert norm_degrees([], "Research Intern - BS/MS/PhD") == ["Bachelor's", "Master's", "PhD"]
+    assert norm_degrees([], "MS Office Admin Intern") == []
+    assert restriction_from_text("Software Intern (Secret Clearance Required)") == "citizen"
+    assert restriction_from_text("Software Intern") == "unknown"
+
+
+def test_domain_from_urls():
+    from radar.logos import domain_from_urls
+    assert domain_from_urls(["https://job-boards.greenhouse.io/x/jobs/1", "https://careers.sig.com/jobs/1"]) == "sig.com"
+    assert domain_from_urls(["https://citi.wd5.myworkdayjobs.com/x"]) == ""
+    assert domain_from_urls(["https://jobs.example.co.uk/a"]) == "example.co.uk"

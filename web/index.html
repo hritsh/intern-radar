@@ -35,8 +35,13 @@
     </div>
 
     <div class="row">
-      <select id="category"><option value="">All categories</option></select>
       <select id="term"><option value="">All terms</option></select>
+      <select id="degree">
+        <option value="">Any degree</option>
+        <option value="undergrad">Open to undergrads</option>
+        <option value="Master's">Master's</option>
+        <option value="PhD">PhD</option>
+      </select>
       <select id="age">
         <option value="0">Any time</option>
         <option value="1">Last 24h</option>
@@ -44,10 +49,12 @@
         <option value="7">Last week</option>
         <option value="30">Last 30 days</option>
       </select>
-      <label class="check"><input id="sponsor" type="checkbox"> Hide no-sponsorship / citizens only</label>
+      <label class="check"><input id="hideCitizen" type="checkbox"> Hide US-citizen only</label>
+      <label class="check"><input id="hideNoSponsor" type="checkbox"> Hide no sponsorship</label>
       <label class="check"><input id="remote" type="checkbox"> Remote only</label>
     </div>
 
+    <div class="row" id="categories"></div>
     <div class="row" id="sources"></div>
   </section>
 
@@ -59,6 +66,7 @@
 
   <template id="row">
     <li class="job">
+      <div class="logo"></div>
       <div class="main">
         <div class="line1">
           <span class="company"></span>

@@ -70,6 +70,8 @@ class Poller:
                 "locations": j.locations,
                 "terms": j.terms,
                 "deadline": j.deadline,
+                "degrees": j.degrees,
+                "sponsorship": j.sponsorship,
                 "confidence": j.confidence,
                 "status": "published" if j.confidence >= self.cfg.auto_publish_confidence else "pending",
                 "created_at": int(time.time()),

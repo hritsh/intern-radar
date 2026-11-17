@@ -24,6 +24,9 @@ entry-level or full-time early-career roles, "other" for anything else (events, 
 - locations and terms (e.g. "Summer 2027") if shown, else empty lists
 - url: the apply link if one is visible in the image or matches a link sticker listed below, else ""
 - deadline if shown, else ""
+- degrees: which of "Bachelor's", "Master's", "PhD" the role is open to, only if the post says; else []
+- sponsorship: "citizen" if it requires US citizenship or a security clearance, "no" if it says no \
+visa sponsorship, else "unknown"
 - confidence 0-1 that company, title and type are read correctly
 
 Set is_job_post false (with no jobs) when the story is not about specific openings.
@@ -45,9 +48,12 @@ SCHEMA = {
                     "terms": {"type": "array", "items": {"type": "string"}},
                     "url": {"type": "string"},
                     "deadline": {"type": "string"},
+                    "degrees": {"type": "array", "items": {"type": "string", "enum": ["Bachelor's", "Master's", "PhD"]}},
+                    "sponsorship": {"type": "string", "enum": ["citizen", "no", "unknown"]},
                     "confidence": {"type": "number"},
                 },
-                "required": ["company", "title", "type", "locations", "terms", "url", "deadline", "confidence"],
+                "required": ["company", "title", "type", "locations", "terms", "url", "deadline", "degrees",
+                             "sponsorship", "confidence"],
                 "additionalProperties": False,
             },
         },
@@ -66,6 +72,8 @@ class ExtractedJob(BaseModel):
     terms: list[str]
     url: str
     deadline: str
+    degrees: list[str] = []
+    sponsorship: Literal["citizen", "no", "unknown"] = "unknown"
     confidence: float
 
 
