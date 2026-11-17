@@ -6,7 +6,7 @@
 # Types:
 #   simplify_json   listings.json in the SimplifyJobs format (Simplify and its forks)
 #   markdown_table  a README table; `columns` maps our fields to its header names
-#   json_feed       {"jobs": [...]} as published by the home server (Instagram)
+#   json_feed       {"jobs": [...]} from a local `path` or a `url`, as the home server publishes
 
 sources:
   - id: simplify
@@ -34,5 +34,7 @@ sources:
     name: zero2sudo (Instagram)
     type: json_feed
     home: https://www.instagram.com/zero2sudo/
-    # Published by homeserver/ to the `data` branch. Replace OWNER/REPO after creating the repo.
-    url: https://raw.githubusercontent.com/OWNER/REPO/data/instagram.json
+    # homeserver/ publishes this to the `data` branch; the workflow checks that branch out here
+    # and ships the file with the site, since a private repo's raw files aren't public.
+    path: data-branch/instagram.json
+    public_url: data/instagram.json

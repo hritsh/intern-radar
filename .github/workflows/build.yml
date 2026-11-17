@@ -26,6 +26,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Instagram jobs published by the home server. Missing until its first publish.
+      - uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          ref: data
+          path: data-branch
+
       - uses: astral-sh/setup-uv@v6
 
       # first_seen times and resolved shortlinks carry over between runs.
@@ -37,8 +44,8 @@ jobs:
 
       - name: Build jobs.json
         run: |
-          sed -i "s#OWNER/REPO#${GITHUB_REPOSITORY}#" sources.yaml
           uv run --no-dev python -m radar.build --config sources.yaml --out web/data/jobs.json --state .state
+          if [ -f data-branch/instagram.json ]; then cp data-branch/instagram.json web/data/; fi
 
       - uses: actions/cache/save@v4
         if: always()

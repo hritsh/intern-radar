@@ -6,6 +6,8 @@ Shape: {"updated_at": <epoch>, "jobs": [Listing.to_dict(), ...]}
 from __future__ import annotations
 
 import dataclasses
+import json
+from pathlib import Path
 
 import httpx
 
@@ -24,6 +26,10 @@ def parse_json_feed(data: dict, source: str) -> list[Listing]:
 
 
 def fetch_json_feed(cfg: dict, client: httpx.Client) -> list[Listing]:
+    if "path" in cfg:
+        # A file checked out by the workflow (e.g. from the data branch of a private repo).
+        path = Path(cfg["path"])
+        return parse_json_feed(json.loads(path.read_text()), cfg["id"]) if path.exists() else []
     resp = client.get(cfg["url"])
     if resp.status_code == 404:
         # The home server has not published anything yet.

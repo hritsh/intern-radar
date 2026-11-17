@@ -63,8 +63,9 @@ def build(config: dict, state_dir: Path, now: int) -> dict:
         for src in sources:
             adapter = ADAPTERS[src["type"]]
             entry = {"id": src["id"], "name": src.get("name", src["id"]), "url": src.get("home", ""), "ok": True}
-            if src["type"] == "json_feed":
-                entry["feed_url"] = src["url"]
+            if src.get("public_url"):
+                # Where the dashboard can fetch this feed between builds.
+                entry["feed_url"] = src["public_url"]
             try:
                 got = adapter(src, client)
                 if src.get("resolve_hosts"):

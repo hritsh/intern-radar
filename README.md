@@ -11,7 +11,7 @@ GitHub Action (hourly)                         Home server (always on)
               ▲                                  → instagram.json on the `data` branch
               └──── repository_dispatch ─────────┘  + phone push via ntfy
 
-Browser: jobs.json + instagram.json (live), filters, stars/applied/hidden in localStorage
+Browser: jobs.json + instagram.json (both served by Pages), filters, stars/applied/hidden in localStorage
 ```
 
 ## Layout
