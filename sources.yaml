@@ -25,6 +25,8 @@ sources:
 
   - id: sndsh
     name: sndsh404
+    # Off: its dates are unreliable and it re-lists old postings. Simplify and vanshb03 are the sources of truth.
+    enabled: false
     type: markdown_table
     home: https://github.com/sndsh404/summer-2027-internships
     url: https://raw.githubusercontent.com/sndsh404/summer-2027-internships/main/README.md

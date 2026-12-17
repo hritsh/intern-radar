@@ -37,6 +37,17 @@ delete filters.category;
 delete filters.sponsor;
 const sourcesOff = new Set(store.get("sourcesOff", []));
 
+// The apply runner opens the dashboard with #applied=<id,id,...> to sync what's in its tracker.
+// It's a hash, so the list never leaves the browser; it's merged into the local marks and cleared.
+{
+  const m = location.hash.match(/applied=([\w,-]+)/);
+  if (m) {
+    for (const id of m[1].split(",")) if (id) marks.applied.add(id);
+    store.set("applied", [...marks.applied]);
+    history.replaceState(null, "", location.pathname + location.search);
+  }
+}
+
 // "New" means first seen after the previous visit; the first visit ever treats the last day as new.
 const now = Math.floor(Date.now() / 1000);
 const lastVisit = store.get("lastVisit", now - DAY);
@@ -242,7 +253,7 @@ function matches(j, q) {
     if (marks.hidden.has(j.id)) return false;
     if (v === "starred" && !marks.starred.has(j.id)) return false;
     if (v === "applied" && !marks.applied.has(j.id)) return false;
-    if (v === "new" && j.first_seen <= lastVisit) return false;
+    if (v === "new" && j.posted <= lastVisit) return false;
   }
   if (filters.type !== "all" && j.type !== filters.type && !(filters.type === "internship" && j.type === "unknown")) return false;
   if (filters.categories.length && !filters.categories.includes(j.category)) return false;
@@ -262,7 +273,7 @@ function render() {
   filtered = jobs.filter((j) => matches(j, q));
   renderCategories();
   renderSources();
-  const newCount = jobs.filter((j) => j.first_seen > lastVisit && !marks.hidden.has(j.id)).length;
+  const newCount = jobs.filter((j) => j.posted > lastVisit && !marks.hidden.has(j.id)).length;
   const built = new Date(data.generated_at * 1000);
   $("meta").textContent =
     `${jobs.length.toLocaleString()} jobs · updated ${ago(data.generated_at)}` +
@@ -293,7 +304,7 @@ function renderMore() {
     li.querySelector(".line3").textContent = bits.filter(Boolean).join("  —  ");
 
     const badges = li.querySelector(".badges");
-    if (j.first_seen > lastVisit) badges.append(badge("new", "new"));
+    if (j.posted > lastVisit) badges.append(badge("new", "new"));
     if (j.type === "new_grad") badges.append(badge("new grad"));
     badges.append(badge(j.category));
     if (j.degrees.length && !openToUndergrads(j)) {
